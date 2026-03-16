@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Probability ↔ Rate Converter</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f3ee;
+    --surface: #ffffff;
+    --surface2: #f0ede6;
+    --border: #ddd9d0;
+    --border2: #c8c4ba;
+    --text: #1a1917;
+    --text2: #6b6760;
+    --text3: #9c9890;
+    --accent: #2d5a3d;
+    --accent-light: #e8f2ec;
+    --accent-mid: #4a8a5e;
+    --danger: #c0392b;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 16px 80px;
+  }
+
+  header { width: 100%; max-width: 580px; margin-bottom: 36px; }
+
+  .header-top { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+
+  h1 { font-size: 22px; font-weight: 500; letter-spacing: -0.3px; color: var(--text); }
+
+  .badge {
+    font-size: 11px; font-family: var(--mono);
+    background: var(--accent-light); color: var(--accent);
+    padding: 3px 8px; border-radius: 4px; border: 1px solid #b8dcc5; letter-spacing: 0.3px;
+  }
+
+  .subtitle { font-size: 14px; color: var(--text2); font-weight: 300; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 28px 32px; width: 100%; max-width: 580px; margin-bottom: 16px;
+  }
+
+  .tab-row {
+    display: flex; border: 1px solid var(--border); border-radius: 8px;
+    overflow: hidden; margin-bottom: 28px;
+  }
+
+  .tab {
+    flex: 1; padding: 10px 0; text-align: center; font-size: 13.5px;
+    font-weight: 400; font-family: var(--sans); cursor: pointer;
+    background: var(--surface); color: var(--text2); border: none; transition: all 0.15s;
+  }
+
+  .tab.active { background: var(--accent); color: #fff; font-weight: 500; }
+  .tab:not(:last-child) { border-right: 1px solid var(--border); }
+  .tab:hover:not(.active) { background: var(--surface2); color: var(--text); }
+
+  .field-group { margin-bottom: 20px; }
+
+  .field-label {
+    font-size: 12px; font-weight: 500; color: var(--text2);
+    text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .field-row { display: flex; gap: 8px; align-items: stretch; }
+
+  input[type=number] {
+    flex: 1; padding: 10px 14px; font-size: 15px; font-family: var(--mono);
+    border: 1px solid var(--border); border-radius: 7px;
+    background: var(--surface); color: var(--text); outline: none;
+    transition: border-color 0.15s; -moz-appearance: textfield;
+  }
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  input[type=number]:focus { border-color: var(--accent-mid); box-shadow: 0 0 0 3px rgba(74,138,94,0.12); }
+
+  select {
+    padding: 10px 12px; font-size: 13.5px; font-family: var(--sans);
+    border: 1px solid var(--border); border-radius: 7px;
+    background: var(--surface2); color: var(--text); outline: none;
+    cursor: pointer; transition: border-color 0.15s;
+  }
+  select:focus { border-color: var(--accent-mid); box-shadow: 0 0 0 3px rgba(74,138,94,0.12); }
+
+  .error { font-size: 12px; color: var(--danger); margin-top: 6px; font-family: var(--mono); min-height: 18px; }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
+
+  /* Toggle */
+  .toggle-wrap { display: flex; align-items: center; gap: 7px; margin-left: auto; }
+  .toggle-label { font-size: 11px; font-family: var(--mono); color: var(--text3); letter-spacing: 0.2px; text-transform: none; }
+  .toggle { position: relative; width: 34px; height: 18px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: var(--border2); border-radius: 18px; transition: background 0.2s;
+  }
+  .toggle-slider::before {
+    content: ''; position: absolute; width: 12px; height: 12px;
+    left: 3px; top: 3px; background: white; border-radius: 50%; transition: transform 0.2s;
+  }
+  .toggle input:checked + .toggle-slider { background: var(--accent-mid); }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(16px); }
+
+  /* Results */
+  .result-section { display: none; }
+  .result-section.visible { display: block; }
+
+  .result-primary { display: flex; align-items: baseline; gap: 10px; margin-bottom: 18px; }
+  .result-number { font-size: 36px; font-weight: 400; font-family: var(--mono); color: var(--accent); letter-spacing: -1px; }
+  .result-unit { font-size: 14px; color: var(--text2); font-weight: 300; }
+
+  .sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+  .sub-cell { background: var(--surface2); border: 1px solid var(--border); border-radius: 7px; padding: 10px 12px; }
+  .sub-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .sub-value { font-size: 15px; font-family: var(--mono); font-weight: 400; color: var(--text); }
+
+  .formula-box {
+    background: #f7f6f1; border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px 14px; font-size: 12.5px; font-family: var(--mono);
+    color: var(--text2); letter-spacing: 0.1px; margin-bottom: 14px; word-break: break-all;
+  }
+
+  /* Step boxes for R→P */
+  .step-box { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 10px; }
+  .step-header {
+    background: var(--surface2); padding: 8px 14px;
+    font-size: 11px; font-weight: 500; color: var(--text2);
+    text-transform: uppercase; letter-spacing: 0.6px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .step-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--accent); color: white; font-size: 10px; font-weight: 500; flex-shrink: 0;
+  }
+  .step-body { padding: 14px; }
+  .step-value { font-size: 24px; font-family: var(--mono); color: var(--accent); letter-spacing: -0.5px; margin-bottom: 2px; }
+  .step-unit { font-size: 13px; color: var(--text2); margin-bottom: 10px; }
+  .step-formula { font-size: 12px; font-family: var(--mono); color: var(--text3); background: #f7f6f1; border-radius: 5px; padding: 7px 10px; word-break: break-all; }
+
+  .step-arrow { text-align: center; color: var(--text3); font-size: 18px; margin: 2px 0 8px; line-height: 1; }
+
+  .section-sublabel { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+
+  .copy-btn {
+    display: flex; align-items: center; gap: 7px; font-size: 13px;
+    font-family: var(--sans); font-weight: 400; color: var(--accent);
+    background: var(--accent-light); border: 1px solid #b8dcc5;
+    border-radius: 7px; padding: 8px 16px; cursor: pointer; transition: all 0.15s; width: fit-content;
+  }
+  .copy-btn:hover { background: #d4ecdb; border-color: var(--accent-mid); }
+  .copy-btn:active { transform: scale(0.97); }
+  .copy-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .copy-btn.copied { color: #1a6b35; background: #c8ecd3; border-color: #7cc49a; }
+
+  footer {
+    max-width: 580px; width: 100%; text-align: center;
+    font-size: 12px; color: var(--text3); font-family: var(--mono); margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <h1>Probability ↔ Rate</h1>
+    <span class="badge">exponential model</span>
+  </div>
+  <p class="subtitle">Convert between event probability and instantaneous hazard rate</p>
+</header>
+
+<div class="card">
+  <div class="tab-row">
+    <button class="tab active" onclick="setMode('p2r')">Probability → Rate</button>
+    <button class="tab" onclick="setMode('r2p')">Rate → Probability</button>
+  </div>
+
+  <!-- ── P → R ── -->
+  <div id="p2r-panel">
+    <div class="field-group">
+      <label class="field-label">
+        Probability of event
+        <span class="toggle-wrap">
+          <span class="toggle-label">decimal</span>
+          <label class="toggle">
+            <input type="checkbox" id="p2r-pct-toggle" onchange="onP2RToggle()" />
+            <span class="toggle-slider"></span>
+          </label>
+          <span class="toggle-label">%</span>
+        </span>
+      </label>
+      <div class="field-row">
+        <input type="number" id="prob-in" min="0" step="any" placeholder="e.g. 0.108" oninput="calcP2R()" />
+        <select style="min-width:70px" id="p2r-unit-display" disabled>
+          <option id="p2r-unit-opt">decimal</option>
+        </select>
+      </div>
+      <div id="prob-err" class="error"></div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Over time period</label>
+      <div class="field-row">
+        <input type="number" id="prob-t" min="0" step="any" value="1" oninput="calcP2R()" />
+        <select id="prob-tu" onchange="calcP2R()">
+          <option value="year">year(s)</option>
+          <option value="month">month(s)</option>
+          <option value="week">week(s)</option>
+          <option value="day">day(s)</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="p2r-result" class="result-section">
+      <hr class="divider">
+      <div class="result-primary">
+        <span class="result-number" id="rate-out">—</span>
+        <span class="result-unit">per year</span>
+      </div>
+      <div class="sub-grid">
+        <div class="sub-cell"><div class="sub-label">per year</div><div class="sub-value" id="rate-yr">—</div></div>
+        <div class="sub-cell"><div class="sub-label">per month</div><div class="sub-value" id="rate-mo">—</div></div>
+        <div class="sub-cell"><div class="sub-label">per week</div><div class="sub-value" id="rate-wk">—</div></div>
+        <div class="sub-cell"><div class="sub-label">per day</div><div class="sub-value" id="rate-dy">—</div></div>
+      </div>
+      <div class="formula-box" id="p2r-formula"></div>
+      <button class="copy-btn" id="p2r-copy" onclick="copyResult('p2r')">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="5" width="9" height="9" rx="1.5"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2H3.5A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>
+        Copy results
+      </button>
+    </div>
+  </div>
+
+  <!-- ── R → P ── -->
+  <div id="r2p-panel" style="display:none">
+    <div class="field-group">
+      <label class="field-label">Instantaneous rate (hazard)</label>
+      <div class="field-row">
+        <input type="number" id="rate-in" min="0" step="any" placeholder="e.g. 0.1143" oninput="calcR2P()" />
+        <select id="rate-pu" onchange="calcR2P()">
+          <option value="year">per year</option>
+          <option value="month">per month</option>
+          <option value="week">per week</option>
+          <option value="day">per day</option>
+        </select>
+      </div>
+      <div id="rate-err" class="error"></div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Convert to probability over</label>
+      <div class="field-row">
+        <input type="number" id="rate-t" min="0" step="any" value="1" oninput="calcR2P()" />
+        <select id="rate-tu" onchange="calcR2P()">
+          <option value="year">year(s)</option>
+          <option value="month">month(s)</option>
+          <option value="week">week(s)</option>
+          <option value="day">day(s)</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="r2p-result" class="result-section">
+      <hr class="divider">
+
+      <div class="step-box">
+        <div class="step-header"><span class="step-num">1</span> Annualised rate</div>
+        <div class="step-body">
+          <div class="step-value" id="r2p-rate-annual">—</div>
+          <div class="step-unit">per year</div>
+          <div class="step-formula" id="r2p-step1-formula"></div>
+        </div>
+      </div>
+
+      <div class="step-arrow">↓</div>
+
+      <div class="step-box">
+        <div class="step-header">
+          <span class="step-num">2</span> Probability over requested period
+          <span class="toggle-wrap" style="margin-left:auto">
+            <span class="toggle-label">decimal</span>
+            <label class="toggle">
+              <input type="checkbox" id="r2p-pct-toggle" onchange="calcR2P()" />
+              <span class="toggle-slider"></span>
+            </label>
+            <span class="toggle-label">%</span>
+          </span>
+        </div>
+        <div class="step-body">
+          <div class="step-value" id="prob-out">—</div>
+          <div class="step-unit" id="r2p-period-label">over 1 year</div>
+          <div class="step-formula" id="r2p-step2-formula"></div>
+        </div>
+      </div>
+
+      <div class="step-arrow">↓</div>
+
+      <div style="margin-bottom:18px;">
+        <div class="section-sublabel">Probability across common time periods</div>
+        <div class="sub-grid" style="margin-bottom:0">
+          <div class="sub-cell"><div class="sub-label">1 year</div><div class="sub-value" id="prob-yr">—</div></div>
+          <div class="sub-cell"><div class="sub-label">1 month</div><div class="sub-value" id="prob-mo">—</div></div>
+          <div class="sub-cell"><div class="sub-label">1 week</div><div class="sub-value" id="prob-wk">—</div></div>
+          <div class="sub-cell"><div class="sub-label">1 day</div><div class="sub-value" id="prob-dy">—</div></div>
+        </div>
+      </div>
+
+      <button class="copy-btn" id="r2p-copy" onclick="copyResult('r2p')">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="5" width="9" height="9" rx="1.5"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2H3.5A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>
+        Copy results
+      </button>
+    </div>
+  </div>
+</div>
+
+<footer>assumes constant hazard (exponential survival model) &nbsp;·&nbsp; r = −ln(1−p) / t &nbsp;·&nbsp; p = 1 − exp(−rt)</footer>
+
+<script>
+const unitToYears = { year: 1, month: 1/12, week: 1/52, day: 1/365 };
+const unitLabel   = { year: 'year', month: 'month', week: 'week', day: 'day' };
+
+function setMode(mode) {
+  document.querySelectorAll('.tab').forEach((t,i) =>
+    t.classList.toggle('active', (i===0&&mode==='p2r')||(i===1&&mode==='r2p')));
+  document.getElementById('p2r-panel').style.display = mode==='p2r' ? '' : 'none';
+  document.getElementById('r2p-panel').style.display = mode==='r2p' ? '' : 'none';
+}
+
+function fmt(n) {
+  if (isNaN(n) || !isFinite(n)) return '—';
+  if (n === 0) return '0';
+  if (Math.abs(n) >= 0.0001 && Math.abs(n) < 100000) return parseFloat(n.toPrecision(6)).toString();
+  return n.toExponential(4);
+}
+
+function fmtProb(n, asPct) {
+  if (isNaN(n) || !isFinite(n)) return '—';
+  if (asPct) return parseFloat((n * 100).toPrecision(5)) + '%';
+  return parseFloat(n.toPrecision(5)).toString();
+}
+
+// P→R toggle: update unit label + placeholder then recalc
+function onP2RToggle() {
+  const asPct = document.getElementById('p2r-pct-toggle').checked;
+  document.getElementById('p2r-unit-opt').textContent = asPct ? '%' : 'decimal';
+  document.getElementById('prob-in').placeholder = asPct ? 'e.g. 10.8' : 'e.g. 0.108';
+  calcP2R();
+}
+
+// ── P → R ──────────────────────────────────────────────────────
+function calcP2R() {
+  const raw   = parseFloat(document.getElementById('prob-in').value);
+  const t     = parseFloat(document.getElementById('prob-t').value);
+  const tu    = document.getElementById('prob-tu').value;
+  const asPct = document.getElementById('p2r-pct-toggle').checked;
+  const err   = document.getElementById('prob-err');
+  const res   = document.getElementById('p2r-result');
+
+  if (isNaN(raw) || isNaN(t)) { res.classList.remove('visible'); err.textContent=''; return; }
+
+  const p = asPct ? raw / 100 : raw;   // normalise to decimal
+
+  if (p <= 0 || p >= 1) {
+    err.textContent = asPct ? 'Enter a value between 0 and 100 (exclusive).'
+                             : 'Enter a value between 0 and 1 (exclusive).';
+    res.classList.remove('visible'); return;
+  }
+  if (t <= 0) { err.textContent='Time period must be > 0.'; res.classList.remove('visible'); return; }
+  err.textContent = '';
+
+  // r = -ln(1 - p) / t  (t in years)
+  const tYears    = t * unitToYears[tu];
+  const rPerYear  = -Math.log(1 - p) / tYears;
+
+  document.getElementById('rate-out').textContent = fmt(rPerYear);
+  document.getElementById('rate-yr').textContent  = fmt(rPerYear);
+  document.getElementById('rate-mo').textContent  = fmt(rPerYear / 12);
+  document.getElementById('rate-wk').textContent  = fmt(rPerYear / 52);
+  document.getElementById('rate-dy').textContent  = fmt(rPerYear / 365);
+  document.getElementById('p2r-formula').textContent =
+    `r = −ln(1 − ${parseFloat(p.toPrecision(5))}) / ${t} ${unitLabel[tu]}(s) = ${fmt(rPerYear)} per year`;
+  res.classList.add('visible');
+}
+
+// ── R → P ──────────────────────────────────────────────────────
+function calcR2P() {
+  const r     = parseFloat(document.getElementById('rate-in').value);
+  const t     = parseFloat(document.getElementById('rate-t').value);
+  const pu    = document.getElementById('rate-pu').value;
+  const tu    = document.getElementById('rate-tu').value;
+  const asPct = document.getElementById('r2p-pct-toggle').checked;
+  const err   = document.getElementById('rate-err');
+  const res   = document.getElementById('r2p-result');
+
+  if (isNaN(r) || isNaN(t)) { res.classList.remove('visible'); err.textContent=''; return; }
+  if (r < 0)  { err.textContent='Rate must be ≥ 0.'; res.classList.remove('visible'); return; }
+  if (t <= 0) { err.textContent='Time period must be > 0.'; res.classList.remove('visible'); return; }
+  err.textContent = '';
+
+  // Step 1: convert input rate to per-year
+  const rPerYear = r / unitToYears[pu];
+
+  // Step 2: p = 1 - exp(-r_annual * t_years)
+  const tYears = t * unitToYears[tu];
+  const p      = 1 - Math.exp(-rPerYear * tYears);
+
+  // — Step 1 display
+  document.getElementById('r2p-rate-annual').textContent = fmt(rPerYear);
+  document.getElementById('r2p-step1-formula').textContent =
+    pu === 'year'
+      ? `r = ${fmt(r)} per year (no conversion needed)`
+      : `r = ${fmt(r)} per ${unitLabel[pu]} ÷ ${fmt(unitToYears[pu])} = ${fmt(rPerYear)} per year`;
+
+  // — Step 2 display
+  document.getElementById('prob-out').textContent     = fmtProb(p, asPct);
+  document.getElementById('r2p-period-label').textContent = `over ${t} ${unitLabel[tu]}(s)`;
+  document.getElementById('r2p-step2-formula').textContent =
+    `p = 1 − exp(−${fmt(rPerYear)} × ${t} ${unitLabel[tu]}) = ${fmtProb(p, asPct)}`;
+
+  // — Common periods
+  document.getElementById('prob-yr').textContent = fmtProb(1 - Math.exp(-rPerYear * 1),                 asPct);
+  document.getElementById('prob-mo').textContent = fmtProb(1 - Math.exp(-rPerYear * unitToYears.month), asPct);
+  document.getElementById('prob-wk').textContent = fmtProb(1 - Math.exp(-rPerYear * unitToYears.week),  asPct);
+  document.getElementById('prob-dy').textContent = fmtProb(1 - Math.exp(-rPerYear * unitToYears.day),   asPct);
+
+  res.classList.add('visible');
+}
+
+// ── Copy ───────────────────────────────────────────────────────
+function copyResult(mode) {
+  let text = '';
+  if (mode === 'p2r') {
+    const raw   = document.getElementById('prob-in').value;
+    const asPct = document.getElementById('p2r-pct-toggle').checked;
+    const t = document.getElementById('prob-t').value;
+    const tu = document.getElementById('prob-tu').value;
+    text = [
+      'Probability → Rate Conversion',
+      `Input: ${raw}${asPct ? '%' : ' (decimal)'} over ${t} ${tu}(s)`,
+      '',
+      `Rate per year:  ${document.getElementById('rate-yr').textContent}`,
+      `Rate per month: ${document.getElementById('rate-mo').textContent}`,
+      `Rate per week:  ${document.getElementById('rate-wk').textContent}`,
+      `Rate per day:   ${document.getElementById('rate-dy').textContent}`,
+      '',
+      document.getElementById('p2r-formula').textContent,
+    ].join('\n');
+  } else {
+    const r  = document.getElementById('rate-in').value;
+    const pu = document.getElementById('rate-pu').value;
+    const t  = document.getElementById('rate-t').value;
+    const tu = document.getElementById('rate-tu').value;
+    const asPct = document.getElementById('r2p-pct-toggle').checked;
+    text = [
+      'Rate → Probability Conversion',
+      `Input: ${r} ${pu}`,
+      `Target period: ${t} ${tu}(s)`,
+      '',
+      `Step 1 — Annualised rate: ${document.getElementById('r2p-rate-annual').textContent} per year`,
+      document.getElementById('r2p-step1-formula').textContent,
+      '',
+      `Step 2 — Probability over ${t} ${tu}(s): ${document.getElementById('prob-out').textContent}`,
+      document.getElementById('r2p-step2-formula').textContent,
+      '',
+      'Probability across common periods:',
+      `  1 year:  ${document.getElementById('prob-yr').textContent}`,
+      `  1 month: ${document.getElementById('prob-mo').textContent}`,
+      `  1 week:  ${document.getElementById('prob-wk').textContent}`,
+      `  1 day:   ${document.getElementById('prob-dy').textContent}`,
+    ].join('\n');
+  }
+
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById(mode + '-copy');
+    btn.classList.add('copied');
+    btn.querySelector('svg').style.display = 'none';
+    btn.childNodes[btn.childNodes.length-1].textContent = ' Copied!';
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.querySelector('svg').style.display = '';
+      btn.childNodes[btn.childNodes.length-1].textContent = ' Copy results';
+    }, 2000);
+  });
+}
+</script>
+</body>
+</html>
